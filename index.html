@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>淑菁AI活動創作區 - 數字階梯填空入口</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary: #4a90e2;    /* 清新藍 */
+            --accent: #ff9f43;     /* 活潑橘 */
+            --success: #55efc4;    /* 薄荷綠 */
+            --bg: #f8fafc;         /* 極淺灰藍 */
+            --white: #ffffff;
+            --text: #2d3436;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            color: var(--text);
+        }
+
+        /* 左側設定欄 */
+        .sidebar {
+            width: 350px;
+            background-color: var(--white);
+            height: 100%;
+            overflow-y: auto;
+            padding: 25px;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.05);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--bg);
+        }
+
+        .sidebar-header h1 {
+            font-size: 20px;
+            color: var(--primary);
+            margin: 0;
+        }
+
+        .form-section {
+            flex: 1;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--primary);
+            font-size: 14px;
+        }
+
+        input[type="text"], 
+        input[type="number"], 
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #eef2f7;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-preview {
+            background: linear-gradient(135deg, var(--success), #00b894);
+            box-shadow: 0 4px 12px rgba(85, 239, 196, 0.3);
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, var(--primary), #0984e3);
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+        }
+
+        /* 右側預覽區 */
+        .main-content {
+            flex: 1;
+            height: 100%;
+            overflow-y: auto;
+            padding: 40px;
+            background-color: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .empty-state {
+            text-align: center;
+            margin-top: 150px;
+            color: #b2bec3;
+        }
+
+        .empty-state-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        /* A4 紙張列印樣式 */
+        #preview-area {
+            display: none; /* 初始隱藏 */
+        }
+
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            padding: 1.5cm; /* 嚴格 1.5cm 邊框 */
+            box-sizing: border-box;
+            margin-bottom: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            color: #000;
+            page-break-after: always;
+            position: relative;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            border-bottom: 4px solid var(--primary);
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+        }
+
+        .logo-box { width: 100px; height: 60px; display: flex; align-items: center; justify-content: flex-start; }
+        .logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .title-box { flex: 1; text-align: center; }
+
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            border-bottom: 2px solid #f1f2f6;
+            padding-bottom: 8px;
+        }
+
+        /* 遊戲組件樣式 */
+        .pyramid-display {
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            margin: 10px 0;
+            gap: 6px;
+        }
+
+        .pyramid-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            align-items: center;
+            position: relative;
+        }
+
+        .pyramid-cell {
+            border: 2.5px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            background: #fff;
+            box-sizing: border-box;
+        }
+
+        .rule-symbol {
+            position: absolute;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        .problem-layout {
+            display: grid;
+            gap: 20px;
+            flex: 1;
+            align-content: space-between;
+        }
+
+        .problem-card {
+            border: 1px solid #f1f2f6;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 20px;
+            background: #fcfcfc;
+        }
+
+        .instruction-box {
+            background: #f8fbff;
+            padding: 25px;
+            border-left: 10px solid var(--primary);
+            border-radius: 0 20px 20px 0;
+            font-size: 1.3em;
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .ans-red { color: #eb4d4b !important; }
+
+        .footer {
+            margin-top: auto;
+            text-align: right;
+            font-size: 14px;
+            border-top: 1px solid #eee;
+            padding-top: 8px;
+            color: #95a5a6;
+        }
+
+        /* 移動端適配 */
+        @media screen and (max-width: 1024px) {
+            body { flex-direction: column; height: auto; overflow: auto; }
+            .sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid #eee; }
+            .main-content { width: 100%; padding: 20px; }
+            #preview-area { width: 100%; transform: scale(0.45); transform-origin: top center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 左側設定欄 -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h1>🌈 數字階梯填空入口</h1>
+            <p style="font-size: 12px; color: #95a5a6; margin-top: 5px;">失智症認知訓練工具</p>
+        </div>
+
+        <div class="form-section">
+            <div class="form-group">
+                <label>1. 單位 Logo 上傳</label>
+                <input type="file" id="logo-input" accept="image/*">
+            </div>
+
+            <div class="form-group">
+                <label>2. 自訂標題名稱</label>
+                <input type="text" id="unit-name" value="新店耕莘醫院失智共照中心">
+            </div>
+
+            <div class="form-group">
+                <label>3. 標題字體大小 (18-28)</label>
+                <input type="number" id="title-size" value="24" min="18" max="28">
+            </div>
+
+            <div class="form-group">
+                <label>4. 運算規則</label>
+                <select id="op-mode">
+                    <option value="add">加法 (上層 = 下層兩格相加)</option>
+                    <option value="sub">減法 (上層 = 兩格差的絕對值)</option>
+                    <option value="mix">加減混合 (隨機每一層規則)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>5. 難易度設定</label>
+                <select id="diff-level">
+                    <option value="easy">簡單級 (4-5層, 每層1格)</option>
+                    <option value="medium">中等級 (5-6層, 基底多格)</option>
+                    <option value="hard">困難級 (7-8層, 高難度挖空)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>6. 每頁印刷題數</label>
+                <select id="questions-per-page">
+                    <option value="4">每頁 4 題 (2x2) - 視覺最佳</option>
+                    <option value="6">每頁 6 題 (2x3)</option>
+                    <option value="8">每頁 8 題 (2x4)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>7. 產生份數</label>
+                <input type="number" id="copy-count" value="1" min="1" max="10">
+            </div>
+
+            <div class="form-group">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="show-intro" checked>
+                    <span>包含遊戲說明與範例頁</span>
+                </div>
+                <div class="checkbox-group" style="margin-top: 10px;">
+                    <input type="checkbox" id="show-ans" checked>
+                    <span>同時產出標準答案卷</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="btn-group-column">
+            <button class="btn-action btn-preview" onclick="handleGenerate()">🎨 產生隨機題目預覽</button>
+            <button class="btn-action btn-download" onclick="exportPDF()">📄 下載 A4 PDF 檔案</button>
+        </div>
+        
+        <div style="text-align: center; font-size: 11px; color: #ccc; margin-top: 15px;">
+            設計者：吳淑菁 失智症個案管理師
+        </div>
+    </aside>
+
+    <!-- 右側預覽區 -->
+    <main class="main-content">
+        <div id="empty-state" class="empty-state">
+            <span class="empty-state-icon">📄</span>
+            <h3>尚未產生預覽</h3>
+            <p>請在左側面板設定活動參數後<br>點擊「產生隨機題目預覽」</p>
+        </div>
+
+        <div id="preview-area"></div>
+    </main>
+
+    <script>
+        let logoData = "";
+
+        document.getElementById('logo-input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = (event) => logoData = event.target.result;
+            reader.readAsDataURL(file);
+        });
+
+        function mulberry32(a) {
+            return function() {
+              var t = a += 0x6D2B79F5;
+              t = Math.imul(t ^ t >>> 15, t | 1);
+              t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+              return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            }
+        }
+
+        function generatePyramid(size, mode, rng) {
+            let pyramid = [];
+            let rules = []; 
+            let limit = (mode === 'add') ? 8 : 15;
+            let bottom = [];
+            for (let i = 0; i < size; i++) {
+                bottom.push(Math.floor(rng() * limit) + 1);
+            }
+            pyramid.push(bottom);
+
+            for (let level = 1; level < size; level++) {
+                let currentLayer = [];
+                let prevLayer = pyramid[level - 1];
+                let currentRule = mode;
+                if (mode === 'mix') currentRule = rng() > 0.5 ? 'add' : 'sub';
+                rules.push(currentRule);
+
+                for (let i = 0; i < prevLayer.length - 1; i++) {
+                    if (currentRule === 'add') {
+                        currentLayer.push(prevLayer[i] + prevLayer[i+1]);
+                    } else {
+                        currentLayer.push(Math.abs(prevLayer[i] - prevLayer[i+1]));
+                    }
+                }
+                pyramid.push(currentLayer);
+            }
+            return { data: pyramid, rules: rules };
+        }
+
+        function maskPyramidStructural(pyramid, difficulty, rng) {
+            const data = pyramid.data;
+            let mask = data.map(row => row.map(() => false));
+            
+            data.forEach((row, rIdx) => {
+                const layerSize = row.length;
+                let emptyCount = 1;
+
+                if (difficulty === 'easy') {
+                    emptyCount = 1;
+                } else if (difficulty === 'medium') {
+                    if (rIdx < 2) emptyCount = Math.floor(rng() * 2) + 1;
+                    else emptyCount = 1;
+                } else if (difficulty === 'hard') {
+                    if (rIdx < 2) emptyCount = Math.floor(rng() * 2) + 2; 
+                    else emptyCount = Math.floor(rng() * 2) + 1; 
+                }
+
+                emptyCount = Math.min(emptyCount, layerSize);
+                let indices = Array.from({length: layerSize}, (_, i) => i);
+                let selected = [];
+                for(let k=0; k < (layerSize - emptyCount); k++) {
+                    const r = Math.floor(rng() * indices.length);
+                    selected.push(indices.splice(r, 1)[0]);
+                }
+                selected.forEach(idx => { mask[rIdx][idx] = true; });
+            });
+            return mask;
+        }
+
+        function createPyramidDOM(pyramidObj, mask, isAnswerPage, isExample = false, qCount = 4) {
+            const { data, rules } = pyramidObj;
+            const container = document.createElement('div');
+            container.className = "pyramid-display";
+
+            const layerCount = data.length;
+            
+            let baseCellSize = 65;
+            let baseFontSize = 28;
+            let baseSymbolOffset = -45;
+            let baseSymbolSize = 32;
+
+            if (qCount === 4) {
+                baseCellSize = 80;
+                baseFontSize = 36;
+            } else if (qCount === 6) {
+                baseCellSize = 65;
+                baseFontSize = 28;
+                baseSymbolOffset = -42;
+                baseSymbolSize = 30;
+            } else if (qCount === 8) {
+                baseCellSize = 52;
+                baseFontSize = 22;
+                baseSymbolOffset = -35;
+                baseSymbolSize = 25;
+            }
+
+            let layerFactor = 1.0;
+            if (layerCount === 5) layerFactor = 0.95;
+            else if (layerCount === 6) layerFactor = 0.85;
+            else if (layerCount === 7) layerFactor = 0.72;
+            else if (layerCount === 8) layerFactor = 0.60;
+
+            const finalCellSize = Math.floor(baseCellSize * layerFactor);
+            const finalFontSize = Math.floor(baseFontSize * layerFactor);
+            const finalSymbolOffset = Math.floor(baseSymbolOffset * layerFactor);
+            const finalSymbolSize = Math.floor(baseSymbolSize * layerFactor);
+
+            data.forEach((row, rIdx) => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = "pyramid-row";
+                rowDiv.style.gap = `${Math.floor(10 * layerFactor)}px`;
+                
+                if (rIdx > 0) {
+                    const symbol = document.createElement('span');
+                    symbol.className = "rule-symbol";
+                    symbol.innerText = rules[rIdx-1] === 'add' ? '+' : '-';
+                    symbol.style.left = `${finalSymbolOffset}px`;
+                    symbol.style.fontSize = `${finalSymbolSize}px`;
+                    rowDiv.appendChild(symbol);
+                }
+
+                row.forEach((val, cIdx) => {
+                    const cell = document.createElement('div');
+                    cell.className = "pyramid-cell";
+                    cell.style.width = `${finalCellSize}px`;
+                    cell.style.height = `${finalCellSize}px`;
+                    cell.style.fontSize = `${finalFontSize}px`;
+                    
+                    const shouldShow = mask ? mask[rIdx][cIdx] : true;
+                    if (shouldShow) {
+                        cell.innerText = val;
+                    } else if (isAnswerPage || isExample) {
+                        cell.innerText = val;
+                        cell.classList.add('ans-red');
+                    }
+                    rowDiv.appendChild(cell);
+                });
+                container.appendChild(rowDiv);
+            });
+            return container;
+        }
+
+        function handleGenerate() {
+            document.getElementById('empty-state').style.display = 'none';
+            const container = document.getElementById('preview-area');
+            container.innerHTML = "";
+            container.style.display = "block";
+
+            const unit = document.getElementById('unit-name').value;
+            const titleSize = document.getElementById('title-size').value;
+            const mode = document.getElementById('op-mode').value;
+            const diff = document.getElementById('diff-level').value;
+            const copies = parseInt(document.getElementById('copy-count').value);
+            const qPerPage = parseInt(document.getElementById('questions-per-page').value);
+            const showIntro = document.getElementById('show-intro').checked;
+            const showAns = document.getElementById('show-ans').checked;
+
+            const baseSeed = Date.now();
+            const exampleRng = mulberry32(88888);
+
+            // 1. 說明頁面
+            if (showIntro) {
+                const introPage = createA4Base(unit, titleSize, "遊戲說明與範例");
+                const introSection = document.createElement('div');
+                introSection.className = "instruction-section";
+
+                let ruleDesc = "";
+                if(mode === 'add') ruleDesc = "每一格數字是由其「下方相鄰兩格」相加得來。標誌 <span style='color:red;'>+</span> 代表加法。";
+                else if(mode === 'sub') ruleDesc = "每一格數字是由其「下方相鄰兩格」相減得來。標誌 <span style='color:red;'>-</span> 代表減法。";
+                else ruleDesc = "每一格數字是由其「下方相鄰兩格」計算得來。標誌 <span style='color:red;'>+</span> 代表加法，<span style='color:red;'>-</span> 代表減法。";
+
+                introSection.innerHTML = `
+                    <div class="instruction-box">
+                        <strong>【運算規則】</strong><br>
+                        1. 數字階梯挑戰：請觀察階梯，由底層向上推算填入數字。<br>
+                        2. 運算方式：${ruleDesc}<br>
+                        3. 教學提示：本頁下方提供練習範例，黑色數字為題目，<span style="color:red;">紅色數字</span>為正確解答。
+                    </div>
+                    <div class="example-list">
+                        <div class="example-item-card"><strong>範例 1：兩層練習</strong></div>
+                        <div class="example-item-card"><strong>範例 2：三層挑戰</strong></div>
+                        <div class="example-item-card"><strong>範例 3：四層大師</strong></div>
+                    </div>
+                `;
+                const list = introSection.querySelector('.example-list');
+                [2, 3, 4].forEach((size, idx) => {
+                    const exData = generatePyramid(size, mode, exampleRng);
+                    let exMask = exData.data.map(r => r.map(() => true));
+                    if(size === 2) exMask[1][0] = false;
+                    else if(size === 3) { exMask[2][0] = false; exMask[1][1] = false; }
+                    else { exMask[3][0] = false; exMask[2][1] = false; exMask[1][0] = false; }
+                    list.children[idx].appendChild(createPyramidDOM(exData, exMask, false, true, 4));
+                });
+
+                introPage.appendChild(introSection);
+                container.appendChild(introPage);
+            }
+
+            // 2. 正式題目與答案
+            for (let c = 1; c <= copies; c++) {
+                const rng = mulberry32(baseSeed + c);
+                const qPage = createA4Base(unit, titleSize, "正式題目卷");
+                const probLayout = document.createElement('div');
+                probLayout.className = "problem-layout";
+                
+                if (qPerPage === 4 || qPerPage === 6 || qPerPage === 8) probLayout.style.gridTemplateColumns = "1fr 1fr";
+
+                let pageData = [];
+                for (let i = 0; i < qPerPage; i++) {
+                    let pyrSize = 4;
+                    if (diff === 'easy') pyrSize = Math.floor(rng() * 2) + 4;
+                    else if (diff === 'medium') pyrSize = Math.floor(rng() * 2) + 5;
+                    else if (diff === 'hard') pyrSize = Math.floor(rng() * 2) + 7;
+
+                    const pyrObj = generatePyramid(pyrSize, mode, rng);
+                    const mask = maskPyramidStructural(pyrObj, diff, rng);
+                    
+                    const card = document.createElement('div');
+                    card.className = "problem-card";
+                    const globalNum = (c - 1) * qPerPage + i + 1;
+                    card.innerHTML = `<div style="margin-bottom:8px; font-weight:bold; font-size:18px; color:var(--primary);">第 ${globalNum} 題</div>`;
+                    card.appendChild(createPyramidDOM(pyrObj, mask, false, false, qPerPage));
+                    probLayout.appendChild(card);
+                    pageData.push({ pyrObj, mask, num: globalNum });
+                }
+                
+                qPage.appendChild(probLayout);
+                container.appendChild(qPage);
+
+                if (showAns) {
+                    const aPage = createA4Base(unit, titleSize, "標準答案卷");
+                    const aLayout = document.createElement('div');
+                    aLayout.className = "problem-layout";
+                    aLayout.style.gridTemplateColumns = probLayout.style.gridTemplateColumns;
+                    
+                    pageData.forEach((p) => {
+                        const card = document.createElement('div');
+                        card.className = "problem-card";
+                        card.innerHTML = `<div style="margin-bottom:8px; font-weight:bold; font-size:18px; color:var(--primary);">第 ${p.num} 題 (解答)</div>`;
+                        card.appendChild(createPyramidDOM(p.pyrObj, p.mask, true, false, qPerPage));
+                        aLayout.appendChild(card);
+                    });
+                    aPage.appendChild(aLayout);
+                    container.appendChild(aPage);
+                }
+            }
+        }
+
+        function createA4Base(unit, titleSize, subtitle) {
+            const page = document.createElement('div');
+            page.className = "a4-page";
+            page.innerHTML = `
+                <div class="page-header">
+                    <div class="logo-box">${logoData ? `<img src="${logoData}">` : ''}</div>
+                    <div class="title-box">
+                        <h1 style="font-size:${titleSize}pt; margin:0; line-height:1.1; color:var(--primary);">${unit}</h1>
+                        <p style="font-size:1.6em; margin:8px 0; font-weight:bold; color:#333;">數字階梯填空 - ${subtitle}</p>
+                    </div>
+                    <div style="width:100px"></div>
+                </div>
+                <div class="user-info">
+                    <span>練習者姓名：________________</span>
+                    <span>日期：____年____月____日、星期：____</span>
+                </div>
+                <div class="footer">設計者：吳淑菁 失智症個案管理師 | 淑菁AI活動創作區</div>
+            `;
+            return page;
+        }
+
+        function exportPDF() {
+            const element = document.getElementById('preview-area');
+            if (!element.innerHTML) return;
+            const opt = {
+                margin: 0,
+                filename: '數字階梯填空_活動講義.pdf',
+                image: { type: 'jpeg', quality: 1.0 },
+                html2canvas: { scale: 2.5, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+    </script>
+</body>
+</html>
